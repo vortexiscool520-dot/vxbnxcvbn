@@ -1,0 +1,291 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Mini Game Hub</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #111;
+    color: white;
+    text-align: center;
+    margin: 0; padding: 0;
+  }
+  h1 { margin: 20px 0; }
+  .menu, .game-container {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 20px;
+  }
+  .game-button {
+    padding: 20px 40px;
+    background: #222;
+    border-radius: 10px;
+    font-size: 18px;
+    color: white;
+    cursor: pointer;
+    border: none;
+    transition: 0.2s;
+  }
+  .game-button:hover { background: #444; }
+  .game-wrapper {
+    margin-top: 20px;
+    min-height: 300px;
+  }
+  button { padding: 10px 20px; margin: 5px; font-size: 16px; }
+  #memoryBoard button { width:60px; height:60px; font-size:24px; }
+  #snakeCanvas { background:#222; display:block; margin:20px auto; }
+</style>
+</head>
+<body>
+
+<h1>🎮 Ultimate Mini Game Hub</h1>
+<div class="menu">
+  <button class="game-button" onclick="showGame('clicker')">Click Speed</button>
+  <button class="game-button" onclick="showGame('tic')">Tic-Tac-Toe</button>
+  <button class="game-button" onclick="showGame('reaction')">Reaction Test</button>
+  <button class="game-button" onclick="showGame('memory')">Memory Match</button>
+  <button class="game-button" onclick="showGame('snake')">Snake Game</button>
+</div>
+
+<div class="game-wrapper" id="gameContainer"></div>
+
+<script>
+// --- Utility ---
+function clearContainer() { document.getElementById('gameContainer').innerHTML = ''; }
+
+// --- Show Game ---
+function showGame(game) {
+  const container = document.getElementById('gameContainer');
+  clearContainer();
+  if(game==='clicker'){
+    container.innerHTML = `
+      <h2>Click Speed Game</h2>
+      <p>Clicks: <span id="clickScore">0</span></p>
+      <button onclick="clickGame()">CLICK!</button>
+    `;
+    window.clickScore=0;
+  }
+  else if(game==='tic'){
+    container.innerHTML = `
+      <h2>Tic-Tac-Toe</h2>
+      <div id="ticBoard" style="display:grid; grid-template-columns:100px 100px 100px; gap:5px; justify-content:center;"></div>
+      <p id="ticResult"></p>
+      <button onclick="showGame('tic')">Restart</button>
+    `;
+    initTicTacToe();
+  }
+  else if(game==='reaction'){
+    container.innerHTML = `
+      <h2>Reaction Test</h2>
+      <p id="reactionMsg">Wait for green box...</p>
+      <div id="reactionBox" style="width:200px; height:200px; margin:20px auto; background:red; cursor:pointer;"></div>
+      <p id="reactionTime"></p>
+      <button onclick="showGame('reaction')">Restart</button>
+    `;
+    startReaction();
+  }
+  else if(game==='memory'){
+    container.innerHTML = `
+      <h2>Memory Card Match</h2>
+      <div id="memoryBoard" style="display:grid; grid-template-columns: repeat(4,60px); gap:5px; justify-content:center;"></div>
+      <p id="memoryMsg"></p>
+      <button onclick="showGame('memory')">Restart</button>
+    `;
+    initMemoryGame();
+  }
+  else if(game==='snake'){
+    container.innerHTML = `
+      <h2>Snake Game</h2>
+      <canvas id="snakeCanvas" width="400" height="400"></canvas>
+      <p id="snakeScore">Score: 0</p>
+      <button onclick="showGame('snake')">Restart</button>
+    `;
+    initSnake();
+  }
+}
+
+// --- Clicker ---
+function clickGame(){
+  window.clickScore++;
+  document.getElementById('clickScore').textContent = window.clickScore;
+}
+
+// --- Tic-Tac-Toe ---
+function initTicTacToe(){
+  window.ticBoard = Array(9).fill('');
+  window.ticTurn = 'X';
+  const boardDiv = document.getElementById('ticBoard');
+  boardDiv.innerHTML = '';
+  for(let i=0;i<9;i++){
+    const btn = document.createElement('button');
+    btn.style.fontSize='36px';
+    btn.onclick = ()=>ticMove(btn,i);
+    boardDiv.appendChild(btn);
+  }
+}
+function ticMove(btn,index){
+  if(window.ticBoard[index]===''){
+    window.ticBoard[index]=window.ticTurn;
+    btn.textContent=window.ticTurn;
+    if(checkWinner(window.ticTurn)){
+      document.getElementById('ticResult').textContent=window.ticTurn+' wins!';
+    } else if(!window.ticBoard.includes('')){
+      document.getElementById('ticResult').textContent="It's a tie!";
+    } else { window.ticTurn = window.ticTurn==='X'?'O':'X'; }
+  }
+}
+function checkWinner(p){
+  const w=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  return w.some(pattern=>pattern.every(i=>window.ticBoard[i]===p));
+}
+
+// --- Reaction Test ---
+let reactionStart;
+function startReaction(){
+  const box=document.getElementById('reactionBox');
+  const msg=document.getElementById('reactionMsg');
+  const timeDisplay=document.getElementById('reactionTime');
+  box.style.background='red'; msg.textContent='Wait for green...'; timeDisplay.textContent='';
+  setTimeout(()=>{
+    box.style.background='green'; reactionStart=Date.now(); msg.textContent='CLICK!';
+    box.onclick=()=>{
+      const t=Date.now()-reactionStart;
+      timeDisplay.textContent='Reaction: '+t+' ms';
+      box.onclick=null;
+    };
+  },Math.random()*3000+1000);
+}
+
+// --- Memory Game ---
+function initMemoryGame(){
+  const symbols = ['🍎','🍌','🍇','🍓','🍒','🥝','🍍','🥥'];
+  let cards = symbols.concat(symbols);
+  cards.sort(()=>Math.random()-0.5);
+  let board=[];
+  let first=null;
+  const boardDiv=document.getElementById('memoryBoard');
+  boardDiv.innerHTML='';
+  cards.forEach((sym,i)=>{
+    const btn=document.createElement('button');
+    btn.textContent='';
+    btn.onclick=function(){
+      if(btn.textContent!=='' || boardDiv.querySelectorAll(':not(:empty)').length>1) return;
+      btn.textContent=sym;
+      if(!first){ first={btn,sym}; }
+      else{
+        if(first.sym===sym){ first=null; if(boardDiv.querySelectorAll(':empty').length===0) document.getElementById('memoryMsg').textContent='You win!'; }
+        else{ setTimeout(()=>{btn.textContent=''; first.btn.textContent=''; first=null; },500); }
+      }
+    };
+    boardDiv.appendChild(btn);
+  });
+}
+
+// --- Snake Game ---
+function initSnake(){
+  const canvas=document.getElementById('snakeCanvas');
+  const ctx=canvas.getContext('2d');
+  const box=20;
+  let snake=[{x:8*box,y:8*box}];
+  let dir='';
+  let food={x:Math.floor(Math.random()*20)*box, y:Math.floor(Math.random()*20)*box};
+  let score=0;
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowUp' && dir!=='down') dir='up';
+    else if(e.key==='ArrowDown' && dir!=='up') dir='down';
+    else if(e.key==='ArrowLeft' && dir!=='right') dir='left';
+    else if(e.key==='ArrowRight' && dir!=='left') dir='right';
+  });
+  function draw(){
+    ctx.fillStyle='#222'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle='lime';
+    snake.forEach(s=>ctx.fillRect(s.x,s.y,box,box));
+    ctx.fillStyle='red'; ctx.fillRect(food.x,food.y,box,box);
+    let head={x:snake[0].x,y:snake[0].y};
+    if(dir==='up') head.y-=box;
+    if(dir==='down') head.y+=box;
+    if(dir==='left') head.x-=box;
+    if(dir==='right') head.x+=box;
+    if(head.x<0||head.y<0||head.x>=canvas.width||head.y>=canvas.height||snake.some(s=>s.x===head.x&&s.y===head.y)){
+      alert('Game Over! Score: '+score); return;
+    }
+    snake.unshift(head);
+    if(head.x===food.x && head.y===food.y){ score++; document.getElementById('snakeScore').textContent='Score: '+score;
+      food={x:Math.floor(Math.random()*20)*box, y:Math.floor(Math.random()*20)*box};
+    } else snake.pop();
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+</script>// --- Space Waves‑Style Game ---
+function initSpaceWaves() {
+  const container = document.getElementById('gameContainer');
+  container.innerHTML = `
+    <h2>Space Waves‑Style Game</h2>
+    <canvas id="spaceCanvas" width="500" height="400"></canvas>
+    <p id="spaceScore">Score: 0</p>
+    <button onclick="showGame else if (game==='space') {
+  initSpaceWaves();
+}('space')">Restart</button>
+  `;
+
+  const canvas = document.getElementById('spaceCanvas');
+  const ctx = canvas.getContext('2d');
+  const ship = { x: 50, y: canvas.height / 2, w: 20, h: 20 };
+  const obstacles = [];
+  let score = 0;
+  let gameOver = false;
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowUp') ship.y -= 20;
+    if (e.key === 'ArrowDown') ship.y += 20;
+  });
+
+  function createObstacle() {
+    const size = 40;
+    const y = Math.random() * (canvas.height - size);
+    obstacles.push({ x: canvas.width, y, w: size, h: size });
+  }
+
+  function update() {
+    if (gameOver) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // draw ship
+    ctx.fillStyle = 'cyan';
+    ctx.fillRect(ship.x, ship.y, ship.w, ship.h);
+
+    // draw obstacles
+    obstacles.forEach((obs, i) => {
+      obs.x -= 4;
+      ctx.fillStyle = 'magenta';
+      ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+
+      // collision?
+      if (
+        ship.x < obs.x + obs.w &&
+        ship.x + ship.w > obs.x &&
+        ship.y < obs.y + obs.h &&
+        ship.y + ship.h > obs.y
+      ) {
+        gameOver = true;
+        alert('Game Over! Score: ' + score);
+      }
+
+      // remove offscreen
+      if (obs.x < -obs.w) obstacles.splice(i, 1);
+    });
+
+    // draw score
+    document.getElementById('spaceScore').textContent = "Score: " + score;
+    score++;
+
+    requestAnimationFrame(update);
+  }
+
+  setInterval(createObstacle, 1200);
+  update();
+}
+</body>
+</html>
